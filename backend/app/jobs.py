@@ -4,6 +4,7 @@ from threading import Lock
 from fastapi import HTTPException
 from sqlalchemy import select
 
+from .config import settings
 from .db import Session
 from .models import FreeTag, Job, Problem, Tag
 from .providers import analyzer, normalize
@@ -29,17 +30,12 @@ def create_job(session, kind, problem_id=None):
         ProblemsService.get_problem(session, problem_id)
         ids = [problem_id]
     tags = [{"id": t.id, "name": t.name} for t in session.scalars(select(FreeTag).order_by(FreeTag.id))] if kind == "tags" else []
-    if kind == "tags" and tags and analyzer_mode_is_demo():
+    if kind == "tags" and tags and settings.llm_provider == "demo":
         raise HTTPException(409, "Проверка применимости новых тегов требует настроенной LLM. Очередь сохранена.")
     job = Job(id=str(uuid.uuid4()), kind=kind, total=len(ids), snapshot={"problem_ids": ids, "tags": tags})
     session.add(job)
     session.flush()
     return job
-
-
-def analyzer_mode_is_demo():
-    from .config import settings
-    return settings.llm_provider == "demo"
 
 
 def run_job(job_id):

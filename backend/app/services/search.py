@@ -6,7 +6,7 @@ from sqlalchemy import case, func, or_, select, text
 from ..config import settings
 from ..db import Session
 from ..models import Problem, SearchRecord, Solution, Tag, now
-from ..providers import embedder, normalize, query_enricher, reranker
+from ..providers import embedder, normalize
 from .tags import TagsService
 
 
@@ -51,7 +51,7 @@ class SearchService:
             elif difficulty_min != 1 or difficulty_max != 10:
                 query = query.where(Problem.difficulty.between(difficulty_min, difficulty_max))
             raw_query = q.strip()
-            processed = query_enricher.process(TagsService.replace_synonyms(session, raw_query))
+            processed = TagsService.replace_synonyms(session, raw_query)
             matched_tag = TagsService.tag_lookup(session).get(normalize(raw_query)) if raw_query else None
             chronological = (Problem.created_at.asc(), Problem.id.asc()) if sort == "oldest" else (Problem.created_at.desc(), Problem.id.desc())
             scores = {}
@@ -84,4 +84,4 @@ class SearchService:
                 total = session.scalar(select(func.count()).select_from(query.subquery()))
                 problems = list(session.scalars(query.order_by(*chronological).offset(offset).limit(limit)))
             items = [{**ProblemsService.problem_json(p, False), "score": scores.get(p.id)} for p in problems]
-            return {"items": reranker.process(items), "total": total, "query": processed, "offset": offset, "limit": limit}
+            return {"items": items, "total": total, "query": processed, "offset": offset, "limit": limit}

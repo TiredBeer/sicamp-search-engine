@@ -186,17 +186,5 @@ class Embedder:
         return [v / length for v in vector]
 
 
-class QueryEnricher:
-    def process(self, query):
-        return query
-
-
-class Reranker:
-    def process(self, results):
-        return results
-
-
 analyzer = Analyzer()
 embedder = Embedder()
-query_enricher = QueryEnricher()
-reranker = Reranker()
