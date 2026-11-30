@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+from pathlib import Path
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Table, Text, create_engine, text
+from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Table, Text, create_engine
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
@@ -98,6 +99,8 @@ Session = sessionmaker(engine, expire_on_commit=False)
 
 
 def init_db():
-    with engine.begin() as conn:
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.create_all(engine)
+    from alembic import command
+    from alembic.config import Config
+
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    command.upgrade(config, "head")

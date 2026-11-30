@@ -26,6 +26,49 @@ docker compose down
 
 Данные сохраняются в Docker volume `postgres_data`. Порты приложения привязаны к `127.0.0.1`; PostgreSQL наружу не опубликован. Авторизация пользователей для локальной версии не предусмотрена.
 
+## Миграции базы данных
+
+Схемой управляет Alembic. При запуске backend и команд обслуживания автоматически
+выполняется `upgrade head` до заполнения данными. Начальная миграция создаёт
+расширение pgvector, таблицы и индексы; размерность вектора берётся из
+`EMBEDDING_DIMENSIONS`. Изменение размерности существующей базы выполняется
+командой `rebuild-search`, описанной ниже.
+
+Для **существующей базы**, созданной прежней версией через `create_all`, перед
+первым запуском новой версии остановите приложение и отметьте исходную схему:
+
+```powershell
+docker compose stop frontend backend
+docker compose build backend
+docker compose run --rm --no-deps backend /app/.venv/bin/alembic stamp 0001
+docker compose up -d
+```
+
+Используйте `stamp 0001` только если существующая схема соответствует начальной
+миграции: команда записывает версию, но не создаёт и не проверяет таблицы.
+Для новой пустой базы этот шаг не нужен.
+
+Ручное применение и проверка миграций:
+
+```powershell
+docker compose exec backend /app/.venv/bin/alembic upgrade head
+docker compose exec backend /app/.venv/bin/alembic current
+docker compose exec backend /app/.venv/bin/alembic check
+```
+
+При локальной разработке из каталога `backend` используйте `uv run alembic`
+с теми же аргументами и настройте `DATABASE_URL` на доступную PostgreSQL с pgvector.
+После изменения моделей создавайте и проверяйте миграцию:
+
+```powershell
+uv run alembic revision --autogenerate -m "Описание изменения"
+uv run alembic upgrade head
+uv run alembic check
+```
+
+Откат выполняется через `uv run alembic downgrade -1`; откат начальной миграции
+удаляет таблицы с данными, но сохраняет расширение pgvector.
+
 ## Режимы работы и модели
 
 Скопируйте `.env.example` в `.env` в корне репозитория. Секреты в репозиторий не добавляются.
