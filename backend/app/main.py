@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select, text, update
+from sqlalchemy import case, func, or_, select, text, update
 
 from .config import settings
 from .db import FreeTag, ImportRecord, Job, Problem, SearchRecord, Session, Solution, Tag, init_db
@@ -83,22 +83,39 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
             query = query.where(Problem.difficulty == difficulty)
         elif difficulty_min != 1 or difficulty_max != 10:
             query = query.where(Problem.difficulty.between(difficulty_min, difficulty_max))
-        total = session.scalar(select(func.count()).select_from(query.subquery()))
-        processed = query_enricher.process(replace_synonyms(session, q.strip()))
+        raw_query = q.strip()
+        processed = query_enricher.process(replace_synonyms(session, raw_query))
+        matched_tag = tag_lookup(session).get(normalize(raw_query)) if raw_query else None
+        chronological = (Problem.created_at.asc(), Problem.id.asc()) if sort == "oldest" else (Problem.created_at.desc(), Problem.id.desc())
         scores = {}
-        if processed:
+        if matched_tag:
+            query = query.where(Problem.solutions.any(Solution.tags.any(Tag.id == matched_tag.id)))
+            total = session.scalar(select(func.count()).select_from(query.subquery()))
+            problems = list(session.scalars(query.order_by(*chronological).offset(offset).limit(limit)))
+            scores = {p.id: 1.0 for p in problems}
+        elif processed:
             mismatch = session.scalar(select(func.count()).select_from(SearchRecord).where(SearchRecord.model != embedder.identity))
             if mismatch:
                 raise HTTPException(409, "Модель эмбеддингов изменилась. Перестройте поисковый индекс.")
             vector = embedder.embed(processed, query=True)
             session.execute(text("SET LOCAL enable_indexscan = off"))
             distance = SearchRecord.embedding.cosine_distance(vector)
-            ordering = (distance, Problem.id) if sort == "relevance" else (Problem.id.desc() if sort == "newest" else Problem.id.asc(),)
-            rows = session.execute(query.join(SearchRecord).add_columns(distance.label("distance")).order_by(*ordering).offset(offset).limit(limit)).all()
+            title_match = func.lower(Problem.title).contains(processed.lower(), autoescape=True)
+            text_match = or_(title_match,
+                             func.lower(Problem.original_statement).contains(processed.lower(), autoescape=True),
+                             func.lower(SearchRecord.document).contains(processed.lower(), autoescape=True))
+            matches = text_match
+            if settings.embedding_provider != "hash":
+                matches = or_(matches, distance <= 1 - settings.search_min_similarity)
+            query = query.outerjoin(SearchRecord).where(matches)
+            total = session.scalar(select(func.count()).select_from(query.subquery()))
+            ordering = (case((title_match, 0), (text_match, 1), else_=2), distance.asc().nulls_last(), Problem.id) if sort == "relevance" else chronological
+            rows = session.execute(query.add_columns(distance.label("distance")).order_by(*ordering).offset(offset).limit(limit)).all()
             problems = [row[0] for row in rows]
-            scores = {row[0].id: 1 - float(row[1]) for row in rows}
+            scores = {row[0].id: 1 - float(row[1]) if row[1] is not None else None for row in rows}
         else:
-            problems = list(session.scalars(query.order_by(Problem.id.asc() if sort == "oldest" else Problem.id.desc()).offset(offset).limit(limit)))
+            total = session.scalar(select(func.count()).select_from(query.subquery()))
+            problems = list(session.scalars(query.order_by(*chronological).offset(offset).limit(limit)))
         items = [{**problem_json(p, False), "score": scores.get(p.id)} for p in problems]
         return {"items": reranker.process(items), "total": total, "query": processed, "offset": offset, "limit": limit}
 

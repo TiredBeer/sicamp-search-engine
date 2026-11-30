@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     embedding_local_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_cache_dir: str = str(ROOT / "model-cache")
     embedding_threads: int = Field(default=2, ge=1, le=32)
+    search_min_similarity: float = Field(default=0.45, ge=0, le=1)
     seed_demo: bool = True
 
     @model_validator(mode="after")
