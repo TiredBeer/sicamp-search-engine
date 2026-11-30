@@ -8,7 +8,8 @@ from ..config import settings
 from ..db import Session
 from ..models import Problem, SearchRecord, Solution, Tag
 from ..providers import embedder, normalize, query_enricher, reranker
-from ..services import problem_json, replace_synonyms, tag_lookup
+from ..services.problems import ProblemsService
+from ..services.tags import TagsService
 
 
 router = APIRouter()
@@ -26,7 +27,7 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
     with Session() as session:
         query = select(Problem)
         if tags:
-            lookup = tag_lookup(session)
+            lookup = TagsService.tag_lookup(session)
             ids = {lookup[normalize(t)].id for t in tags if normalize(t) in lookup}
             if not ids:
                 return {"items": [], "total": 0, "query": q, "offset": offset, "limit": limit}
@@ -36,8 +37,8 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
         elif difficulty_min != 1 or difficulty_max != 10:
             query = query.where(Problem.difficulty.between(difficulty_min, difficulty_max))
         raw_query = q.strip()
-        processed = query_enricher.process(replace_synonyms(session, raw_query))
-        matched_tag = tag_lookup(session).get(normalize(raw_query)) if raw_query else None
+        processed = query_enricher.process(TagsService.replace_synonyms(session, raw_query))
+        matched_tag = TagsService.tag_lookup(session).get(normalize(raw_query)) if raw_query else None
         chronological = (Problem.created_at.asc(), Problem.id.asc()) if sort == "oldest" else (Problem.created_at.desc(), Problem.id.desc())
         scores = {}
         if matched_tag:
@@ -68,5 +69,5 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
         else:
             total = session.scalar(select(func.count()).select_from(query.subquery()))
             problems = list(session.scalars(query.order_by(*chronological).offset(offset).limit(limit)))
-        items = [{**problem_json(p, False), "score": scores.get(p.id)} for p in problems]
+        items = [{**ProblemsService.problem_json(p, False), "score": scores.get(p.id)} for p in problems]
         return {"items": reranker.process(items), "total": total, "query": processed, "offset": offset, "limit": limit}

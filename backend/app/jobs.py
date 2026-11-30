@@ -7,8 +7,10 @@ from sqlalchemy import select
 from .db import Session
 from .models import FreeTag, Job, Problem, Tag
 from .providers import analyzer, normalize
-from .services import (attach_analysis, get_problem, make_solution, refresh_search,
-                       signature, solution_json, tag_lookup, validate_analysis, write_lock)
+from .services import write_lock
+from .services.problems import ProblemsService
+from .services.search import SearchService
+from .services.tags import TagsService
 
 job_lock = Lock()
 
@@ -24,7 +26,7 @@ def create_job(session, kind, problem_id=None):
         raise HTTPException(409, "Другая переиндексация уже выполняется")
     ids = list(session.scalars(select(Problem.id).order_by(Problem.id)))
     if problem_id is not None:
-        get_problem(session, problem_id)
+        ProblemsService.get_problem(session, problem_id)
         ids = [problem_id]
     tags = [{"id": t.id, "name": t.name} for t in session.scalars(select(FreeTag).order_by(FreeTag.id))] if kind == "tags" else []
     if kind == "tags" and tags and analyzer_mode_is_demo():
@@ -53,17 +55,17 @@ def run_job(job_id):
                     problem = session.get(Problem, problem_id)
                     if not problem:
                         continue
-                    inputs = [solution_json(s) for s in problem.solutions]
+                    inputs = [ProblemsService.solution_json(s) for s in problem.solutions]
                     version = problem.updated_at.isoformat()
                     if kind == "tags":
-                        lookup = tag_lookup(session)
+                        lookup = TagsService.tag_lookup(session)
                         candidates = [t["name"] for t in snapshot["tags"] if normalize(t["name"]) not in lookup]
                         analysis = analyzer.check_tags(problem.original_statement, inputs, candidates) if candidates else None
                     elif kind == "embeddings":
                         analysis = None
                     else:
                         analysis = analyzer.analyze(problem.title, problem.original_statement, inputs, [t.name for t in session.scalars(select(Tag))])
-                        validate_analysis(analysis, inputs)
+                        ProblemsService.validate_analysis(analysis, inputs)
                     results.append((problem_id, version, inputs, analysis))
                 with write_lock, Session.begin() as session:
                     session.get(Job, job_id).completed = i + 1
@@ -72,7 +74,7 @@ def run_job(job_id):
                 promoted = set()
                 if kind == "tags":
                     accepted = {name for _, _, _, analysis in results if analysis for s in analysis.solutions for name in s.tags}
-                    lookup = tag_lookup(session)
+                    lookup = TagsService.tag_lookup(session)
                     for name in sorted(accepted):
                         if normalize(name) not in lookup:
                             session.add(Tag(name=name, normalized=normalize(name), synonyms=[]))
@@ -86,26 +88,26 @@ def run_job(job_id):
                         problem.solutions.clear()
                         session.flush()
                         problem.statement_json = analysis.statement.model_dump()
-                        attach_analysis(session, problem, analysis, inputs)
+                        ProblemsService.attach_analysis(session, problem, analysis, inputs)
                         added += len(analysis.solutions)
                     elif kind == "bank":
-                        seen = {signature(solution_json(s, False)) for s in problem.solutions}
+                        seen = {ProblemsService.signature(ProblemsService.solution_json(s, False)) for s in problem.solutions}
                         for index, data in enumerate(analysis.solutions):
-                            lookup = tag_lookup(session)
+                            lookup = TagsService.tag_lookup(session)
                             payload = data.model_dump()
                             payload["free_tags"] = list(dict.fromkeys(payload["free_tags"] + [t for t in payload["tags"] if normalize(t) not in lookup]))
                             payload["tags"] = list({lookup[normalize(t)].name for t in payload["tags"] if normalize(t) in lookup})
-                            if signature(payload) not in seen:
+                            if ProblemsService.signature(payload) not in seen:
                                 src = inputs[index] if index < len(inputs) else {}
                                 payload.update(source="code" if src.get("code") else "llm", trusted=src.get("trusted", False) if src.get("code") else False)
-                                new = make_solution(session, problem, payload, src.get("code"), src.get("origin", ""))
-                                seen.add(signature(solution_json(new, False)))
+                                new = ProblemsService.make_solution(session, problem, payload, src.get("code"), src.get("origin", ""))
+                                seen.add(ProblemsService.signature(ProblemsService.solution_json(new, False)))
                                 added += 1
                     elif kind == "tags" and analysis:
                         for data in analysis.solutions:
-                            make_solution(session, problem, data.model_dump())
+                            ProblemsService.make_solution(session, problem, data.model_dump())
                             added += 1
-                    refresh_search(session, problem)
+                    SearchService.refresh_search(session, problem)
                 if kind == "tags":
                     for item in snapshot["tags"]:
                         row = session.get(FreeTag, item["id"])

@@ -10,8 +10,10 @@ from ..config import settings
 from ..db import Session
 from ..models import ImportRecord, Problem, Tag
 from ..providers import analyzer, normalize
-from ..services import (attach_analysis, get_problem, get_solution, make_solution, problem_json,
-                        refresh_search, solution_json, tag_lookup, validate_analysis, write_lock)
+from ..services import write_lock
+from ..services.problems import ProblemsService
+from ..services.search import SearchService
+from ..services.tags import TagsService
 
 
 router = APIRouter()
@@ -23,7 +25,7 @@ def add_problem(payload, import_key=None, payload_hash=None):
     with Session() as session:
         closed = [t.name for t in session.scalars(select(Tag))]
     analysis = analyzer.analyze(payload.title, payload.statement, inputs, closed)
-    validate_analysis(analysis, inputs)
+    ProblemsService.validate_analysis(analysis, inputs)
     if import_key and any(s.difficulty is None or not s.complexity.time.strip()
                           or not s.complexity.memory.strip() for s in analysis.solutions):
         raise HTTPException(502, "LLM не указала сложность или асимптотику решения. Импорт не сохранён.")
@@ -33,11 +35,11 @@ def add_problem(payload, import_key=None, payload_hash=None):
         problem = Problem(title=payload.title, original_statement=payload.statement, origin=payload.origin, statement_json=analysis.statement.model_dump())
         session.add(problem)
         session.flush()
-        attach_analysis(session, problem, analysis, inputs)
-        refresh_search(session, problem)
+        ProblemsService.attach_analysis(session, problem, analysis, inputs)
+        SearchService.refresh_search(session, problem)
         if import_key:
             session.add(ImportRecord(key=import_key, payload_hash=payload_hash, problem_id=problem.id))
-        return problem_json(problem)
+        return ProblemsService.problem_json(problem)
 
 
 
@@ -63,7 +65,7 @@ def internal_create_problem(payload: InternalProblemInput, response: Response,
                 if record.payload_hash != payload_hash:
                     raise HTTPException(409, "Эта задача уже импортирована с другими исходными данными. Измените существующую задачу через интерфейс.")
                 response.status_code = 200
-                return problem_json(get_problem(session, record.problem_id))
+                return ProblemsService.problem_json(ProblemsService.get_problem(session, record.problem_id))
         if settings.llm_provider != "gateway" or not settings.llm_api_key:
             raise HTTPException(503, "Для импорта с анализом решений настройте LLM Gateway и ключ.")
         return add_problem(payload, import_key, payload_hash)
@@ -73,52 +75,52 @@ def internal_create_problem(payload: InternalProblemInput, response: Response,
 @router.get("/api/problems/{problem_id}")
 def read_problem(problem_id: int):
     with Session() as session:
-        return problem_json(get_problem(session, problem_id))
+        return ProblemsService.problem_json(ProblemsService.get_problem(session, problem_id))
 
 
 
 @router.put("/api/problems/{problem_id}")
 def edit_problem(problem_id: int, payload: ProblemEdit):
     with write_lock, Session.begin() as session:
-        problem = get_problem(session, problem_id)
+        problem = ProblemsService.get_problem(session, problem_id)
         problem.title, problem.original_statement, problem.origin = payload.title, payload.statement, payload.origin
         problem.statement_json = {**problem.statement_json, "abstract": payload.abstract}
-        refresh_search(session, problem)
-        return problem_json(problem)
+        SearchService.refresh_search(session, problem)
+        return ProblemsService.problem_json(problem)
 
 
 
 @router.delete("/api/problems/{problem_id}", status_code=204)
 def delete_problem(problem_id: int):
     with write_lock, Session.begin() as session:
-        session.delete(get_problem(session, problem_id))
+        session.delete(ProblemsService.get_problem(session, problem_id))
 
 
 
 @router.post("/api/problems/{problem_id}/solutions", status_code=201)
 def create_solution(problem_id: int, payload: ManualSolution):
     with write_lock, Session.begin() as session:
-        problem = get_problem(session, problem_id)
+        problem = ProblemsService.get_problem(session, problem_id)
         validate_manual_free_tags(session, payload.free_tags)
-        make_solution(session, problem, payload.model_dump(), payload.code, payload.origin)
-        refresh_search(session, problem)
-        return problem_json(problem)
+        ProblemsService.make_solution(session, problem, payload.model_dump(), payload.code, payload.origin)
+        SearchService.refresh_search(session, problem)
+        return ProblemsService.problem_json(problem)
 
 
 
 @router.put("/api/problems/{problem_id}/solutions/{solution_id}")
 def edit_solution(problem_id: int, solution_id: int, payload: ManualSolution):
     with write_lock, Session.begin() as session:
-        problem, solution = get_solution(session, problem_id, solution_id)
+        problem, solution = ProblemsService.get_solution(session, problem_id, solution_id)
         validate_manual_free_tags(session, payload.free_tags, solution.data.get("free_tags", []))
-        make_solution(session, problem, payload.model_dump(), payload.code, payload.origin, existing=solution)
-        refresh_search(session, problem)
-        return problem_json(problem)
+        ProblemsService.make_solution(session, problem, payload.model_dump(), payload.code, payload.origin, existing=solution)
+        SearchService.refresh_search(session, problem)
+        return ProblemsService.problem_json(problem)
 
 
 
 def validate_manual_free_tags(session, names, historic=()):
-    lookup = tag_lookup(session)
+    lookup = TagsService.tag_lookup(session)
     historical = {normalize(t) for t in historic}
     for name in names:
         if normalize(name) in historical:
@@ -131,27 +133,27 @@ def validate_manual_free_tags(session, names, historic=()):
 @router.delete("/api/problems/{problem_id}/solutions/{solution_id}", status_code=204)
 def delete_solution(problem_id: int, solution_id: int):
     with write_lock, Session.begin() as session:
-        problem, solution = get_solution(session, problem_id, solution_id)
+        problem, solution = ProblemsService.get_solution(session, problem_id, solution_id)
         problem.solutions.remove(solution)
         session.flush()
-        refresh_search(session, problem)
+        SearchService.refresh_search(session, problem)
 
 
 
 @router.post("/api/problems/{problem_id}/solutions/{solution_id}/tags")
 def add_solution_tag(problem_id: int, solution_id: int, payload: TagInput):
     with write_lock, Session.begin() as session:
-        problem, solution = get_solution(session, problem_id, solution_id)
-        tag = tag_lookup(session).get(normalize(payload.name))
+        problem, solution = ProblemsService.get_solution(session, problem_id, solution_id)
+        tag = TagsService.tag_lookup(session).get(normalize(payload.name))
         if payload.kind == "free" and tag:
             raise HTTPException(409, f'Тег уже существует. Выберите «{tag.name}» из закрытого списка.')
         if payload.kind == "closed" and not tag:
             raise HTTPException(404, "Тег отсутствует в закрытом списке")
-        data = solution_json(solution, False)
+        data = ProblemsService.solution_json(solution, False)
         key = "tags" if payload.kind == "closed" else "free_tags"
         name = tag.name if tag else payload.name
         if normalize(name) not in {normalize(t) for t in data[key]}:
             data[key] = [*data[key], name]
-        make_solution(session, problem, data, solution.code, solution.origin, existing=solution)
-        refresh_search(session, problem)
-        return problem_json(problem)
+        ProblemsService.make_solution(session, problem, data, solution.code, solution.origin, existing=solution)
+        SearchService.refresh_search(session, problem)
+        return ProblemsService.problem_json(problem)

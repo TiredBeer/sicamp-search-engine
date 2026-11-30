@@ -9,14 +9,15 @@ from .config import settings
 from .db import Session, init_db
 from .models import Job, Problem
 from .seed import seed_demo
-from .services import seed_tags, write_lock
+from .services import write_lock
+from .services.tags import TagsService
 
 
 @asynccontextmanager
 async def lifespan(app):
     init_db()
     with write_lock, Session.begin() as session:
-        seed_tags(session)
+        TagsService.seed_tags(session)
         session.execute(update(Job).where(Job.status.in_(["pending", "running"])).values(status="failed", error="Сервер перезапущен. Запустите переиндексацию повторно."))
         if settings.seed_demo and session.scalar(select(func.count()).select_from(Problem)) == 0:
             seed_demo(session)

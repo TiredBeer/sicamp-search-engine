@@ -5,7 +5,7 @@ from sqlalchemy import delete, select, text
 from app.config import settings
 from app.db import Session, init_db
 from app.models import Job, Problem, SearchRecord
-from app.services import refresh_search
+from app.services.search import SearchService
 
 
 def rebuild_search():
@@ -19,7 +19,7 @@ def rebuild_search():
         session.execute(text(f"ALTER TABLE search_records ALTER COLUMN embedding TYPE vector({dimensions})"))
         problems = list(session.scalars(select(Problem).order_by(Problem.id)))
         for problem in problems:
-            refresh_search(session, problem)
+            SearchService.refresh_search(session, problem)
         session.execute(text("CREATE INDEX ix_search_embedding ON search_records USING hnsw (embedding vector_cosine_ops)"))
     print(f"Перестроен поиск для {len(problems)} задач. Размерность: {dimensions}.")
 

@@ -1,5 +1,6 @@
 from .models import Problem
-from .services import make_solution, refresh_search
+from .services.problems import ProblemsService
+from .services.search import SearchService
 
 DEMO = [
     ("Кратчайший путь", "Дан неориентированный граф из n ≤ 100000 вершин и m ≤ 200000 рёбер с неотрицательными весами. Найдите кратчайшие расстояния от первой вершины до всех остальных.", ["Графы", "Алгоритм Дейкстры", "Кратчайшие пути"], 4, "O((n + m) log n)", "O(n + m)", "Поддерживаем расстояния в очереди с приоритетом"),
@@ -19,5 +20,5 @@ def seed_demo(session):
         session.add(problem)
         session.flush()
         if tags:
-            make_solution(session, problem, {"key_idea": idea, "sketch": idea, "tags": tags, "difficulty": difficulty, "complexity": {"time": time, "memory": memory}, "source": "llm", "trusted": False})
-        refresh_search(session, problem)
+            ProblemsService.make_solution(session, problem, {"key_idea": idea, "sketch": idea, "tags": tags, "difficulty": difficulty, "complexity": {"time": time, "memory": memory}, "source": "llm", "trusted": False})
+        SearchService.refresh_search(session, problem)
