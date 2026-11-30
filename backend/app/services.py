@@ -9,10 +9,8 @@ from sqlalchemy import select
 from .config import ROOT
 from .db import FreeTag, Problem, SearchRecord, Solution, Tag, now
 from .providers import embedder, normalize
-from .schemas import SolutionData
+from schemas import SolutionData
 
-# One API process (one uvicorn worker), matching the two-container deployment.
-# Serialize write transactions, so tag deduplication and reindex snapshots are atomic.
 write_lock = RLock()
 
 
@@ -39,7 +37,6 @@ def replace_synonyms(session, query):
     lookup = tag_lookup(session)
     if not lookup or not query:
         return query
-    # Match the longest phrase first and replace only once: no replacement cascade.
     pattern = r"(?<!\w)(?:" + "|".join(re.escape(s) for s in sorted(lookup, key=len, reverse=True)) + r")(?!\w)"
     return re.sub(pattern, lambda m: lookup[normalize(m.group())].name, query, flags=re.IGNORECASE)
 
@@ -66,7 +63,6 @@ def make_solution(session, problem, data, code=None, origin="", existing=None):
         if normalize(name) not in lookup:
             free.setdefault(normalize(name), name)
             add_pending(session, name)
-    # Historic free_tags must survive promotion to the closed vocabulary.
     historical = {normalize(n): n for n in data["free_tags"]}
     historical.update(free)
     data["tags"] = [t.name for t in closed.values()]
@@ -108,7 +104,6 @@ def refresh_search(session, problem):
     problem.difficulty = min(difficulties) if difficulties else None
     problem.updated_at = now()
     solutions = [solution_json(s, False) for s in problem.solutions]
-    # Only closed tags may influence search. Code and difficulty_reason are not indexed.
     for data in solutions:
         data.pop("free_tags", None)
         data.pop("difficulty_reason", None)

@@ -1,5 +1,3 @@
-"""Начальная схема базы данных."""
-
 import sqlalchemy as sa
 from alembic import op
 from pgvector.sqlalchemy import Vector

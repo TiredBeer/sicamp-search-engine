@@ -131,7 +131,7 @@ docker compose up -d --build
 ```powershell
 docker compose stop frontend backend
 docker compose build backend
-docker compose run --rm --no-deps backend /app/.venv/bin/python -m app.manage rebuild-search
+docker compose run --rm --no-deps backend /app/.venv/bin/python -m cli.manage rebuild-search
 docker compose up -d
 ```
 
@@ -173,13 +173,13 @@ docker compose up -d
 
 ```powershell
 cd backend
-uv run -m app.import_timus "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master" --dry-run
+uv run -m cli.import_timus "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master" --dry-run
 ```
 
 `--dry-run` только читает и проверяет файлы: API и LLM не вызываются, база не меняется. Пример импорта трёх конкретных задач с отчётом:
 
 ```powershell
-uv run -m app.import_timus "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master" --ids 1007 1013 1029 --limit 3 --report .local/timus-import.json
+uv run -m cli.import_timus "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master" --ids 1007 1013 1029 --limit 3 --report .local/timus-import.json
 ```
 
 Без `--ids` и `--limit` команда обработает всю папку. `--limit` ограничивает число выбранных задач, включая уже импортированные; это не число новых задач. По умолчанию используется backend `http://127.0.0.1:8000`; другой адрес задаётся `--api-url`. API-ключ LLM остаётся на backend и CLI не нужен.
@@ -194,7 +194,7 @@ uv run -m app.import_timus "C:\Users\pc\Downloads\drive-download-20261118T143427
 
 ```powershell
 $timusFolder = "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master"
-docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m app.import_timus /imports --api-url http://backend:8000 --limit 3 --dry-run
+docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m cli.import_timus /imports --api-url http://backend:8000 --limit 3 --dry-run
 ```
 
 ## API

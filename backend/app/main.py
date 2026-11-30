@@ -12,7 +12,7 @@ from .config import settings
 from .db import FreeTag, ImportRecord, Job, Problem, SearchRecord, Session, Solution, Tag, init_db
 from .jobs import create_job, run_job, serialize_job
 from .providers import analyzer, embedder, normalize, query_enricher, reranker
-from .schemas import InternalProblemInput, ManualSolution, ProblemEdit, ProblemInput, TagInput
+from schemas import InternalProblemInput, ManualSolution, ProblemEdit, ProblemInput, TagInput
 from .seed import seed_demo
 from .services import (attach_analysis, get_problem, get_solution, make_solution, problem_json,
                        refresh_search, replace_synonyms, seed_tags, solution_json, tag_lookup,
@@ -91,7 +91,6 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
             if mismatch:
                 raise HTTPException(409, "Модель эмбеддингов изменилась. Перестройте поисковый индекс.")
             vector = embedder.embed(processed, query=True)
-            # Exact cosine ranking after filtering avoids HNSW post-filter recall loss.
             session.execute(text("SET LOCAL enable_indexscan = off"))
             distance = SearchRecord.embedding.cosine_distance(vector)
             ordering = (distance, Problem.id) if sort == "relevance" else (Problem.id.desc() if sort == "newest" else Problem.id.asc(),)
@@ -143,8 +142,6 @@ def internal_create_problem(payload: InternalProblemInput, response: Response,
         return add_problem(payload)
     payload_hash = hashlib.sha256(json.dumps(payload.model_dump(), sort_keys=True,
                                             ensure_ascii=False).encode("utf-8")).hexdigest()
-    # One worker: serialize import requests even if a client disconnects and
-    # restarts. The receipt commits with the problem, code and search vector.
     with import_lock:
         with Session() as session:
             record = session.get(ImportRecord, import_key)

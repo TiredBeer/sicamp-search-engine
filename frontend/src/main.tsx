@@ -950,7 +950,6 @@ function App() {
         );
         setJobs(next);
       } catch {
-        /* Connection errors appear in main requests. */
       }
     };
     void poll();

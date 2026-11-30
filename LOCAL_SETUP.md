@@ -122,13 +122,13 @@ Invoke-RestMethod http://localhost:3000/api/stats
 
 ```powershell
 $timusFolder = "C:\Users\pc\Downloads\drive-download-20261118T143427Z-1-001\timus-master"
-docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m app.import_timus /imports --api-url http://backend:8000 --ids 1007 1013 1029 --limit 3 --dry-run
+docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m cli.import_timus /imports --api-url http://backend:8000 --ids 1007 1013 1029 --limit 3 --dry-run
 ```
 
 Затем загрузите только эти три задачи:
 
 ```powershell
-docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m app.import_timus /imports --api-url http://backend:8000 --ids 1007 1013 1029 --limit 3
+docker compose run --rm --no-deps -v "${timusFolder}:/imports:ro" backend /app/.venv/bin/python -m cli.import_timus /imports --api-url http://backend:8000 --ids 1007 1013 1029 --limit 3
 ```
 
 На текущей локальной базе эти задачи уже импортированы: команда выведет `skipped`. На новой базе они будут добавлены с анализом через LLM. Исходная папка подключается только для чтения.

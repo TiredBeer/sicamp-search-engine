@@ -1,4 +1,3 @@
-"""Small, authored demo dataset, unrelated to the user's task dumps."""
 from .db import Problem
 from .services import make_solution, refresh_search
 

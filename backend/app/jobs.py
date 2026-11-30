@@ -1,4 +1,3 @@
-"""Persisted, observable jobs. Results commit atomically; failures leave data intact."""
 import uuid
 from threading import Lock
 
@@ -47,7 +46,6 @@ def run_job(job_id):
                 job = session.get(Job, job_id)
                 job.status = "running"
                 kind, snapshot = job.kind, job.snapshot
-            # Generate outside write transactions, allowing new tasks and free tags.
             results = []
             for i, problem_id in enumerate(snapshot["problem_ids"]):
                 with Session() as session:
@@ -84,7 +82,6 @@ def run_job(job_id):
                     if problem is None or problem.updated_at.isoformat() != version:
                         raise HTTPException(409, "Во время анализа задача изменилась. Результаты отменены; повторите запуск.")
                     if kind == "problem":
-                        # Delete old rows before adding new ones, while keeping source code in inputs.
                         problem.solutions.clear()
                         session.flush()
                         problem.statement_json = analysis.statement.model_dump()
@@ -93,7 +90,6 @@ def run_job(job_id):
                     elif kind == "bank":
                         seen = {signature(solution_json(s, False)) for s in problem.solutions}
                         for index, data in enumerate(analysis.solutions):
-                            # Normalize unknown/alias tags before signature comparison.
                             lookup = tag_lookup(session)
                             payload = data.model_dump()
                             payload["free_tags"] = list(dict.fromkeys(payload["free_tags"] + [t for t in payload["tags"] if normalize(t) not in lookup]))
@@ -110,7 +106,6 @@ def run_job(job_id):
                             added += 1
                     refresh_search(session, problem)
                 if kind == "tags":
-                    # Delete only the exact pending rows captured at start.
                     for item in snapshot["tags"]:
                         row = session.get(FreeTag, item["id"])
                         if row and row.name == item["name"]:

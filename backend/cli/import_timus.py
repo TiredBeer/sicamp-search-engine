@@ -1,4 +1,3 @@
-"""Import a Timus folder through the running API; no direct database access."""
 import argparse
 from collections import Counter
 from dataclasses import dataclass
@@ -11,7 +10,7 @@ import sys
 import httpx
 from pydantic import ValidationError
 
-from .schemas import InternalProblemInput, SolutionInput
+from schemas import InternalProblemInput, SolutionInput
 
 
 CODE_EXTENSIONS = {".cpp", ".cc", ".cxx", ".c", ".py", ".java", ".pas", ".cs", ".kt", ".rs", ".go", ".js"}
@@ -99,7 +98,6 @@ def error_detail(response):
         detail = response.json().get("detail")
     except (ValueError, AttributeError):
         detail = None
-    # Validation responses may echo input code. Do not dump those into reports.
     return detail if isinstance(detail, str) else f"HTTP {response.status_code}: ответ API не принят"
 
 
@@ -195,8 +193,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    # Windows pipes otherwise inherit a legacy codepage and can fail on titles
-    # containing mathematical symbols or characters outside Cyrillic/Latin.
     sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
     raise SystemExit(main())

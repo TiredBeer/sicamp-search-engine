@@ -1,11 +1,10 @@
-"""Maintenance commands. No LLM calls and no changes to tasks or solutions."""
 import argparse
 
 from sqlalchemy import delete, select, text
 
-from .config import settings
-from .db import Job, Problem, SearchRecord, Session, init_db
-from .services import refresh_search
+from app.config import settings
+from app.db import Job, Problem, SearchRecord, Session, init_db
+from app.services import refresh_search
 
 
 def rebuild_search():
@@ -13,7 +12,6 @@ def rebuild_search():
     with Session.begin() as session:
         if session.scalar(select(Job).where(Job.status.in_(["pending", "running"]))):
             raise RuntimeError("Дождитесь завершения активной переиндексации")
-        # All changes, including DDL and vectors, commit together or roll back.
         session.execute(delete(SearchRecord))
         session.execute(text("DROP INDEX IF EXISTS ix_search_embedding"))
         dimensions = settings.embedding_dimensions

@@ -1,4 +1,3 @@
-"""Providers never call a paid API in demo/local mode."""
 import hashlib
 import json
 import logging
@@ -12,7 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from .config import ROOT, settings
-from .schemas import Analysis, SolutionData, Statement, TagAnalysis
+from schemas import Analysis, SolutionData, Statement, TagAnalysis
 
 _local_model_lock = Lock()
 
@@ -26,8 +25,6 @@ def _local_model():
 
 
 def _embedding_chunks(document, model):
-    # Stay below MiniLM's 128-token window, including special tokens. Counting
-    # also catches non-Latin text, where a character limit alone loses content.
     if model.token_count(document) <= 112:
         yield document
         return
@@ -40,8 +37,6 @@ def _embedding_chunks(document, model):
 
 
 def _embedding_text(value):
-    # JSON field names, booleans and empty defaults overwhelm small sentence
-    # models. Index the actual content of the same structured document.
     if isinstance(value, dict):
         return "\n".join(_embedding_text(item) for item in value.values())
     if isinstance(value, list):
@@ -96,12 +91,10 @@ class Analyzer:
         except httpx.TimeoutException as exc:
             raise HTTPException(504, "LLM не ответила за отведённое время. Изменения не сохранены.") from exc
         except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
-            # Never include remote response bodies or credentials in API errors.
             raise HTTPException(502, "LLM не вернула корректный JSON. Изменения не сохранены.") from exc
 
     def analyze(self, title, statement, solutions, tags):
         if settings.llm_provider == "demo":
-            # Preserve inputs; do not pretend to infer an algorithm without a model.
             return Analysis(
                 statement=Statement(canonical_name=title, abstract=statement, task=title),
                 solutions=[SolutionData.model_validate(s) for s in solutions],
@@ -171,8 +164,6 @@ class Embedder:
                 else:
                     payload = json.loads(document)
                     vector = [2 * value for value in _local_vector(model, _embedding_text(payload))]
-                    # Preserve the full analysis while giving the task's intent
-                    # equal weight, regardless of how many solutions it has.
                     for field, weight in [("canonical_name", 1), ("abstract", 0.5), ("task", 0.5)]:
                         if content := payload.get("statement", {}).get(field):
                             focus = _local_vector(model, content)
@@ -181,7 +172,6 @@ class Embedder:
                 logging.getLogger(__name__).exception("Local embedding failed")
                 raise HTTPException(503, "Локальная модель эмбеддингов недоступна. Проверьте загрузку модели и журнал backend.") from exc
         else:
-            # Offline lexical baseline. Not a substitute for semantic embeddings.
             vector = [0.0] * settings.embedding_dimensions
             words = re.findall(r"[\w]+", normalize(document))
             features = words + [w[i:i + 3] for w in words for i in range(max(0, len(w) - 2))]
