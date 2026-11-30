@@ -2,10 +2,11 @@ from contextlib import asynccontextmanager
 import hashlib
 import json
 from threading import Lock
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import Field
 from sqlalchemy import case, func, or_, select, text, update
 
 from .config import settings
@@ -65,7 +66,7 @@ def pending_tags():
 @app.get("/api/problems")
 def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(default=[]),
            sort: Literal["relevance", "newest", "oldest"] = "relevance",
-           difficulty: int | None = Query(default=None, ge=1, le=10),
+           difficulty: list[Annotated[int, Field(ge=1, le=10)]] = Query(default=[]),
            difficulty_min: int = Query(default=1, ge=1, le=10),
            difficulty_max: int = Query(default=10, ge=1, le=10),
            offset: int = Query(default=0, ge=0), limit: int = Query(default=20, ge=1, le=100)):
@@ -79,8 +80,8 @@ def search(q: str = Query(default="", max_length=4000), tags: list[str] = Query(
             if not ids:
                 return {"items": [], "total": 0, "query": q, "offset": offset, "limit": limit}
             query = query.where(Problem.solutions.any(Solution.tags.any(Tag.id.in_(ids))))
-        if difficulty is not None:
-            query = query.where(Problem.difficulty == difficulty)
+        if difficulty:
+            query = query.where(Problem.difficulty.in_(difficulty))
         elif difficulty_min != 1 or difficulty_max != 10:
             query = query.where(Problem.difficulty.between(difficulty_min, difficulty_max))
         raw_query = q.strip()

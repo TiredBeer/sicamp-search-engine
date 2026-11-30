@@ -800,7 +800,7 @@ function App() {
   const [query, setQuery] = useState(""),
     [submitted, setSubmitted] = useState(""),
     [selectedTags, setSelectedTags] = useState<string[]>([]),
-    [difficulty, setDifficulty] = useState(""),
+    [difficulty, setDifficulty] = useState<number[]>([]),
     [sort, setSort] = useState("relevance"),
     [offset, setOffset] = useState(0);
   const [results, setResults] = useState<SearchResults>({
@@ -895,7 +895,7 @@ function App() {
       sort,
     });
     selectedTags.forEach((t) => p.append("tags", t));
-    if (difficulty) p.set("difficulty", difficulty);
+    difficulty.forEach((value) => p.append("difficulty", String(value)));
     api<SearchResults>("/problems?" + p, "GET", undefined, c.signal)
       .then(setResults)
       .catch((e) => {
@@ -979,7 +979,7 @@ function App() {
   };
   const reset = () => {
     setSelectedTags([]);
-    setDifficulty("");
+    setDifficulty([]);
     setOffset(0);
   };
   const schedule = async (kind: string) => {
@@ -1159,24 +1159,40 @@ function App() {
                 />
                 <p className="filter-note">Хотя бы один из выбранных тегов</p>
                 <div className="filter-divider" />
-                <label className="field-label">
-                  Сложность
-                  <select
-                    aria-label="Сложность задачи"
-                    value={difficulty}
-                    onChange={(e) => {
-                      setDifficulty(e.target.value);
-                      setOffset(0);
-                    }}
-                  >
-                    <option value="">Сложность: любая</option>
-                    {Array.from({ length: 10 }, (_, i) => (
-                      <option key={i} value={i + 1}>
-                        {i + 1} из 10
-                      </option>
+                <fieldset className="difficulty-filter">
+                  <legend>Сложность</legend>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={difficulty.length === 0}
+                      onChange={() => {
+                        setDifficulty([]);
+                        setOffset(0);
+                      }}
+                    />
+                    Любая
+                  </label>
+                  <div className="difficulty-options">
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map((value) => (
+                      <label key={value}>
+                        <input
+                          type="checkbox"
+                          checked={difficulty.includes(value)}
+                          onChange={() => {
+                            setDifficulty((selected) =>
+                              selected.includes(value)
+                                ? selected.filter((item) => item !== value)
+                                : [...selected, value],
+                            );
+                            setOffset(0);
+                          }}
+                        />
+                        {value}
+                      </label>
                     ))}
-                  </select>
-                </label>
+                  </div>
+                </fieldset>
+                <p className="filter-note">Любая из выбранных сложностей</p>
                 <button className="reset-filters" onClick={reset}>
                   Сбросить
                 </button>
