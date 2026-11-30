@@ -1146,12 +1146,17 @@ main {
   font-size: 12px;
   line-height: 1.9;
 }
+.editor-open .header {
+  position: sticky;
+  top: 0;
+}
 .editor-page {
   position: fixed;
   inset: 76px 0 0;
   z-index: 14;
   background: #f8fafc;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .editor-container {
   max-width: 1220px;

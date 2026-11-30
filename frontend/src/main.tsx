@@ -81,6 +81,17 @@ function Modal({
   const closeRef = useRef(close);
   closeRef.current = close;
   useEffect(() => {
+    if (page) {
+      const root = document.documentElement;
+      const previousOverflow = root.style.overflow;
+      const previousBodyOverflow = document.body.style.overflow;
+      root.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      return () => {
+        root.style.overflow = previousOverflow;
+        document.body.style.overflow = previousBodyOverflow;
+      };
+    }
     const el = dialog.current;
     if (!el) return;
     el.showModal();
@@ -93,7 +104,7 @@ function Modal({
       el.removeEventListener("cancel", cancel);
       el.close();
     };
-  }, []);
+  }, [page]);
   if (page)
     return (
       <div className="editor-page">
@@ -1021,8 +1032,9 @@ function App() {
     });
   const totalPages = Math.ceil(results.total / 5),
     currentPage = offset / 5 + 1;
+  const editorOpen = Boolean(problemForm || solutionForm);
   return (
-    <div className="app">
+    <div className={editorOpen ? "app editor-open" : "app"}>
       <header className="header">
         <div className="header-inner">
           <a
@@ -1059,7 +1071,7 @@ function App() {
           <span className="header-caption">Алгоритмы. Идеи. Практика.</span>
         </div>
       </header>
-      <main>
+      <main inert={editorOpen}>
         <ErrorBox error={error} />
         {activeJob && (
           <div className="job-banner">
@@ -1709,7 +1721,7 @@ function App() {
           </>
         )}
       </main>
-      <footer>
+      <footer inert={editorOpen}>
         <span>LKL</span>
         <p>Находите задачи. Пробуйте подходы.</p>
       </footer>
