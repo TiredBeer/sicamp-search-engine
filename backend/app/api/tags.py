@@ -1,7 +1,8 @@
 from fastapi import APIRouter
 from sqlalchemy import select
 
-from ..db import FreeTag, Session, Tag
+from ..db import Session
+from ..models import FreeTag, Tag
 
 
 router = APIRouter()

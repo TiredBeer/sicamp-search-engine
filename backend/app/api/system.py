@@ -2,7 +2,8 @@ from fastapi import APIRouter
 from sqlalchemy import func, select, text
 
 from ..config import settings
-from ..db import FreeTag, Problem, Session, Solution, Tag
+from ..db import Session
+from ..models import FreeTag, Problem, Solution, Tag
 from ..providers import embedder
 
 

@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from .config import ROOT
-from .db import FreeTag, Problem, SearchRecord, Solution, Tag, now
+from .models import FreeTag, Problem, SearchRecord, Solution, Tag, now
 from .providers import embedder, normalize
 from schemas import SolutionData
 

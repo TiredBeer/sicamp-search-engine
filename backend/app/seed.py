@@ -1,4 +1,4 @@
-from .db import Problem
+from .models import Problem
 from .services import make_solution, refresh_search
 
 DEMO = [

@@ -4,7 +4,8 @@ from threading import Lock
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from .db import FreeTag, Job, Problem, Session, Tag
+from .db import Session
+from .models import FreeTag, Job, Problem, Tag
 from .providers import analyzer, normalize
 from .services import (attach_analysis, get_problem, make_solution, refresh_search,
                        signature, solution_json, tag_lookup, validate_analysis, write_lock)

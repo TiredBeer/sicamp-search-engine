@@ -3,7 +3,8 @@ import argparse
 from sqlalchemy import delete, select, text
 
 from app.config import settings
-from app.db import Job, Problem, SearchRecord, Session, init_db
+from app.db import Session, init_db
+from app.models import Job, Problem, SearchRecord
 from app.services import refresh_search
 
 

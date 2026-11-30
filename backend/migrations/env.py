@@ -3,6 +3,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import create_engine, pool
 from sqlalchemy.dialects.postgresql import JSONB
 
+from app import models
 from app.config import settings
 from app.db import Base
 

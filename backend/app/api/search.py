@@ -5,7 +5,8 @@ from pydantic import Field
 from sqlalchemy import case, func, or_, select, text
 
 from ..config import settings
-from ..db import Problem, SearchRecord, Session, Solution, Tag
+from ..db import Session
+from ..models import Problem, SearchRecord, Solution, Tag
 from ..providers import embedder, normalize, query_enricher, reranker
 from ..services import problem_json, replace_synonyms, tag_lookup
 

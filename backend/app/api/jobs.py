@@ -1,7 +1,8 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from sqlalchemy import select
 
-from ..db import Job, Session
+from ..db import Session
+from ..models import Job
 from ..jobs import create_job, run_job, serialize_job
 from ..services import write_lock
 

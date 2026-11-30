@@ -7,7 +7,8 @@ from sqlalchemy import select
 
 from schemas import InternalProblemInput, ManualSolution, ProblemEdit, ProblemInput, TagInput
 from ..config import settings
-from ..db import ImportRecord, Problem, Session, Tag
+from ..db import Session
+from ..models import ImportRecord, Problem, Tag
 from ..providers import analyzer, normalize
 from ..services import (attach_analysis, get_problem, get_solution, make_solution, problem_json,
                         refresh_search, solution_json, tag_lookup, validate_analysis, write_lock)

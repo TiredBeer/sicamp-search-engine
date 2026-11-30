@@ -6,7 +6,8 @@ from sqlalchemy import func, select, update
 
 from .api import jobs, problems, search, system, tags
 from .config import settings
-from .db import Job, Problem, Session, init_db
+from .db import Session, init_db
+from .models import Job, Problem
 from .seed import seed_demo
 from .services import seed_tags, write_lock
 
