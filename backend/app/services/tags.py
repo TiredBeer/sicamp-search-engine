@@ -4,6 +4,7 @@ import re
 from sqlalchemy import select
 
 from ..config import ROOT
+from ..db import Session
 from ..models import FreeTag, Tag
 from ..providers import normalize
 
@@ -42,3 +43,13 @@ class TagsService:
         if not session.scalar(select(FreeTag).where(FreeTag.normalized == key)):
             session.add(FreeTag(name=name.strip(), normalized=key))
             session.flush()
+
+    @staticmethod
+    def tags():
+        with Session() as session:
+            return [{"id": t.id, "name": t.name, "synonyms": t.synonyms} for t in session.scalars(select(Tag).order_by(Tag.name))]
+
+    @staticmethod
+    def pending_tags():
+        with Session() as session:
+            return [{"id": t.id, "name": t.name} for t in session.scalars(select(FreeTag).order_by(FreeTag.id))]
