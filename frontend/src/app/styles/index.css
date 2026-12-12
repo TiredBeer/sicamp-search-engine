@@ -1,0 +1,22 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@fontsource-variable/manrope/index.css";
+@import "@fontsource-variable/jetbrains-mono/index.css";
+@import "./base.css";
+@import "../../shared/ui/controls.css";
+@import "../../shared/ui/forms.css";
+@import "../../shared/ui/dialog.css";
+@import "../../shared/ui/feedback.css";
+@import "../../shared/ui/content.css";
+@import "./layout.css";
+
+@theme {
+  --font-sans: "Manrope Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
+}
+code,
+pre,
+.code-input {
+  font-family: "JetBrains Mono Variable", monospace;
+}

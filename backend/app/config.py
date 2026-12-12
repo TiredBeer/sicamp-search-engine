@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["auto", "demo", "gateway"] = "auto"
     llm_base_url: str = "https://llm-gateway.sicamp.ru/v1"
     llm_api_key: str = ""
-    llm_model: str = "nebius/Qwen/Qwen3-235B-A22B-Instruct-2507"
+    llm_model: str = "nebius/Qwen/Qwen3-30B-A3B-Instruct-2507"
     llm_timeout: float = 180
     llm_max_tokens: int = 12000
     embedding_provider: Literal["local", "hash", "api"] = "local"

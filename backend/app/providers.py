@@ -78,6 +78,12 @@ class Analyzer:
                 timeout=settings.llm_timeout,
             )
             if not response.is_success:
+                try:
+                    error = response.json().get("error", {})
+                except ValueError:
+                    error = {}
+                if isinstance(error, dict) and error.get("code") == "model_not_found":
+                    raise HTTPException(502, f"Модель {settings.llm_model} отсутствует в каталоге LLM Gateway. Укажите доступную модель в LLM_MODEL и перезапустите backend.")
                 raise HTTPException(502, f"LLM Gateway вернула HTTP {response.status_code}. Проверьте доступность модели и квоту.")
             choice = response.json()["choices"][0]
             if choice.get("finish_reason") == "length":

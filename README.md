@@ -102,7 +102,7 @@ uv run alembic check
 LLM_PROVIDER=auto
 LLM_BASE_URL=https://llm-gateway.sicamp.ru/v1
 LLM_API_KEY=ваш_ключ
-LLM_MODEL=nebius/Qwen/Qwen3-235B-A22B-Instruct-2507
+LLM_MODEL=nebius/Qwen/Qwen3-30B-A3B-Instruct-2507
 ```
 
 Точный доступный идентификатор модели нужно взять из `GET /models` вашего Gateway. Промпты лежат в `backend/prompts/`; в них подставляется текущий закрытый список тегов. Код передаётся вместе с решениями в их исходном порядке. Ответ LLM проверяется по схеме до сохранения. Повторных платных запросов после сетевой ошибки автоматически нет.

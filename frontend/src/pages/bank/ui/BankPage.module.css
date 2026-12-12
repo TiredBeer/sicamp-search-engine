@@ -1,0 +1,165 @@
+.bank-summary {
+  display: flex;
+  gap: 26px;
+  flex-wrap: wrap;
+  color: #8292a9;
+  font-size: 12px;
+  margin-bottom: 24px;
+}
+.mode-notice {
+  margin-bottom: 25px;
+}
+.management-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 34px;
+}
+.management-grid > article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 24px;
+}
+.management-grid > article > svg {
+  color: #8e9dc0;
+  margin-bottom: 21px;
+}
+.management-grid h2 {
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 11px;
+  max-width: 220px;
+  color: #637692;
+}
+.management-grid p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: #8e9cb1;
+  flex: 1;
+  margin-bottom: 21px;
+}
+.management-grid :global(.btn) {
+  font-size: 11px;
+}
+.jobs-panel {
+  padding: 0 24px;
+}
+.job-row {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+.job-row:last-child {
+  border: 0;
+}
+.job-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.job-row h3 {
+  font-size: 12px;
+  color: #788ba9;
+  font-weight: 500;
+  margin-bottom: 5px;
+}
+.job-row p {
+  font-size: 11px;
+  color: #95a4ba;
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
+}
+.job-row > div > span {
+  font-size: 10px;
+  color: #91a3bd;
+}
+.job-row > span:last-child {
+  font-size: 11px;
+  color: #93a1b6;
+}
+.job-status {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #f0f3fb;
+  color: #91a1c5;
+}
+.job-status:global(.succeeded) {
+  background: #eff8f3;
+  color: #8bb29b;
+}
+.job-status:global(.failed) {
+  background: #fcf0f2;
+  color: #c78d9b;
+}
+@media (max-width: 1050px) {
+  .management-grid {
+    gap: 13px;
+  }
+  .management-grid > article {
+    padding: 21px;
+  }
+  .management-grid h2 {
+    font-size: 14px;
+  }
+  .management-grid p {
+    font-size: 11px;
+  }
+}
+@media (max-width: 760px) {
+  .management-grid {
+    grid-template-columns: 1fr;
+  }
+  .management-grid > article {
+    padding: 23px;
+  }
+  .management-grid > article > svg {
+    margin-bottom: 15px;
+  }
+  .management-grid h2 {
+    font-size: 16px;
+    max-width: none;
+  }
+  .management-grid p {
+    font-size: 12px;
+    margin-bottom: 19px;
+  }
+  .bank-summary {
+    gap: 15px;
+    font-size: 11px;
+  }
+  .bank-summary > span:last-child {
+    margin-left: 0;
+  }
+  .job-row {
+    gap: 11px;
+  }
+  .job-row h3 {
+    font-size: 11px;
+  }
+  .job-row p {
+    font-size: 10px;
+  }
+  .job-row > span:last-child {
+    font-size: 9px;
+  }
+  .jobs-panel {
+    padding: 0 18px;
+  }
+}
+@media (max-width: 480px) {
+  .job-row {
+    flex-wrap: wrap;
+  }
+  .job-row > div {
+    flex-basis: 75%;
+  }
+  .job-row > span:last-child {
+    padding-left: 44px;
+  }
+}

@@ -1,0 +1,142 @@
+.field-label {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #58677b;
+  font-weight: 500;
+}
+.field-label select {
+  width: 100%;
+  background: white;
+  color: #69768b;
+  border: 1px solid #dfe4ec;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 11px;
+}
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+}
+.form-fields label:not(.checkbox-row):not(.tag-options label) {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #6d809c;
+  font-weight: 500;
+}
+.form-fields input:not([type="checkbox"]),
+.form-fields textarea,
+.form-fields select {
+  width: 100%;
+  border: 1px solid #dfe5ef;
+  border-radius: 6px;
+  padding: 11px 12px;
+  background: white;
+  color: #637894;
+  font-size: 12px;
+  outline: none;
+}
+.form-fields textarea {
+  resize: vertical;
+  line-height: 1.9;
+  min-height: 65px;
+}
+.form-fields input::placeholder,
+.form-fields textarea::placeholder {
+  color: #b1bdd0;
+}
+.form-fields .field-label {
+  margin-bottom: 9px;
+  font-size: 12px;
+  color: #6d809c;
+}
+.form-fields .muted {
+  font-size: 10px;
+}
+.form-fields .tag-selector {
+  border: 1px solid #e3e9f4;
+  border-radius: 7px;
+  padding: 13px;
+  margin-top: 11px;
+}
+.form-fields .tag-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 19px;
+  max-height: 155px;
+}
+.form-fields .tag-options label {
+  font-size: 11px;
+}
+.form-row {
+  display: flex;
+  gap: 16px;
+}
+.form-row > label {
+  flex: 1;
+  min-width: 0;
+}
+.form-fields .checkbox-row {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 12px;
+  color: #7d90ac;
+}
+.checkbox-row input {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+.code-input {
+  font-family: "JetBrains Mono Variable", monospace;
+  line-height: 1.8;
+}
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f0f4fb;
+  border-radius: 6px;
+}
+.segmented button {
+  flex: 1;
+  padding: 9px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #91a2bc;
+}
+.segmented .active {
+  background: white;
+  box-shadow: 0 1px 5px #2444690b;
+  color: #7c90b0;
+}
+@media (max-width: 760px) {
+  .form-fields .tag-options {
+    gap: 10px 15px;
+  }
+}
+@media (max-width: 480px) {
+  .form-fields .tag-options {
+    grid-template-columns: 1fr;
+  }
+  .form-row {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .form-row > label {
+    min-width: 100px;
+  }
+  .form-fields label:not(.checkbox-row):not(.tag-options label) {
+    font-size: 11px;
+  }
+  .form-fields input:not([type="checkbox"]),
+  .form-fields textarea,
+  .form-fields select {
+    font-size: 11px;
+  }
+}
