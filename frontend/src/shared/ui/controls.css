@@ -99,7 +99,7 @@
   scrollbar-width: thin;
   scrollbar-color: #dbe1ec transparent;
   margin-top: 17px;
-  padding-right: 5px;
+  padding: 2px 5px;
 }
 .tag-options label {
   display: flex;

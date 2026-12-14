@@ -41,7 +41,7 @@ export function NewSolutionTag({
     setError("");
   };
   return (
-    <div>
+    <div className="flex flex-col gap-3">
       <label>
         Добавить тег
         <div className={cx(styles, "flex items-center gap-2")}>
@@ -76,7 +76,7 @@ export function NewSolutionTag({
           {error}
         </p>
       )}
-      <p className={cx(styles, "notice mt-3")}>
+      <p className={cx(styles, "notice")}>
         Тег сохранится у этого решения. Чтобы система могла добавить новый тег к
         другим задачам, запустите «Обновить теги» на странице «Банк задач».
       </p>

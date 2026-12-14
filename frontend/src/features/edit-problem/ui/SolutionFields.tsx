@@ -26,7 +26,9 @@ export function SolutionFields({
       </label>
       <div className={cx(styles, "form-row")}>
         <label>
-          Время <b>*</b>
+          <span>
+            Время<b>*</b>
+          </span>
           <input
             required
             value={value.complexity.time}
@@ -41,7 +43,9 @@ export function SolutionFields({
           />
         </label>
         <label>
-          Память <b>*</b>
+          <span>
+            Память<b>*</b>
+          </span>
           <input
             required
             value={value.complexity.memory}
@@ -56,7 +60,9 @@ export function SolutionFields({
           />
         </label>
         <label>
-          Сложность <b>*</b>
+          <span>
+            Сложность<b>*</b>
+          </span>
           <select
             required
             value={value.difficulty ?? ""}

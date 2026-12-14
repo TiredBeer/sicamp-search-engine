@@ -2,7 +2,6 @@ import {
   ArrowLeft,
   Check,
   Code2,
-  FileJson,
   Pencil,
   Plus,
   RefreshCw,
@@ -182,13 +181,6 @@ export function ProblemPage({
                   <RefreshCw size={15} />
                   Переиндексировать задачу
                 </button>
-                <details className={cx(styles, "analysis-json")}>
-                  <summary>
-                    <FileJson size={15} />
-                    JSON задачи
-                  </summary>
-                  <pre>{JSON.stringify(detail.analysis, null, 2)}</pre>
-                </details>
               </div>
               <aside className={cx(styles, "detail-aside")}>
                 <h3>Источник задачи</h3>

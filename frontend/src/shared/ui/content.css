@@ -108,18 +108,6 @@
 .trusted {
   color: #7b9f8c;
 }
-.analysis-json {
-  margin-top: 24px;
-}
-.analysis-json summary {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #92a0b8;
-  font-size: 10px;
-  cursor: pointer;
-}
-.analysis-json pre,
 .source-code {
   font-family: "JetBrains Mono Variable", monospace;
   font-size: 12px;
