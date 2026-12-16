@@ -35,7 +35,6 @@ export function SearchPage({
   const {
     query,
     setQuery,
-    submitted,
     setSubmitted,
     selectedTags,
     setSelectedTags,
@@ -221,11 +220,6 @@ export function SearchPage({
                 </select>
               </div>
             </div>
-            {!error && results.query && results.query !== submitted && (
-              <p className={cx(styles, "normalized")}>
-                С учётом синонимов: {results.query}
-              </p>
-            )}
             {error ? (
               <div className={cx(styles, "empty")}>
                 <Search size={29} />
@@ -248,7 +242,16 @@ export function SearchPage({
                       <button onClick={() => onSelectProblem(p.id)}>
                         <h3>{p.title}</h3>
                       </button>
-                      <Badge value={p.difficulty} />
+                      <div className={cx(styles, "result-metrics")}>
+                        {p.score != null && (
+                          <span title="Косинусное расстояние. Чем меньше, тем ближе задача к запросу">
+                            Cos: {(1 - p.score).toFixed(3)}
+                          </span>
+                        )}
+                        <span>
+                          Сложность: <Badge value={p.difficulty} />
+                        </span>
+                      </div>
                     </div>
                     <p className={cx(styles, "result-abstract")}>
                       {p.abstract ||

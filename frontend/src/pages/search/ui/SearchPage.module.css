@@ -157,6 +157,7 @@
 }
 .result-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -165,6 +166,19 @@
 .result-title > button {
   padding: 0;
   text-align: left;
+}
+.result-metrics,
+.result-metrics > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.result-metrics {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
 }
 .result-title h3 {
   font-size: 16px;
@@ -255,11 +269,6 @@
   color: #8292b0;
   display: flex;
   margin-top: 26px;
-}
-.normalized {
-  color: #8999b7;
-  font-size: 11px;
-  margin: 0 0 17px;
 }
 button.mobile-filter {
   display: none;

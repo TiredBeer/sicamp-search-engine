@@ -118,7 +118,6 @@ export function App() {
         {page === "manage" && (
           <BankPage
             stats={stats}
-            health={health}
             jobs={jobs}
             activeJob={!!activeJob}
             onNewProblem={() => {

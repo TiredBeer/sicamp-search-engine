@@ -1,12 +1,11 @@
 import { Check, LoaderCircle, Plus, RefreshCw, X } from "lucide-react";
 import { type Job, jobNames, statusNames } from "../../../entities/job";
-import type { Health, Stats } from "../../../entities/system";
+import type { Stats } from "../../../entities/system";
 import { cx, formatDate as date } from "../../../shared/lib";
 import styles from "./BankPage.module.css";
 
 export function BankPage({
   stats,
-  health,
   jobs,
   activeJob,
   onNewProblem,
@@ -14,7 +13,6 @@ export function BankPage({
   onRefresh,
 }: {
   stats: Stats;
-  health?: Health;
   jobs: Job[];
   activeJob: boolean;
   onNewProblem: () => void;
@@ -39,14 +37,6 @@ export function BankPage({
         <span>{stats.problems} задач</span>
         <span>{stats.solutions} решений</span>
         <span>{stats.tags} тегов</span>
-      </div>
-      <div className={cx(styles, "notice mode-notice")}>
-        {health?.llm_provider === "demo"
-          ? "Деморежим: автоматический анализ LLM отключён."
-          : "Анализ задач выполняется через LLM Gateway."}{" "}
-        {health?.embedding_provider === "hash"
-          ? "Поиск использует локальное текстовое ранжирование."
-          : "Поиск использует семантическую модель эмбеддингов."}
       </div>
       <div className={cx(styles, "management-grid")}>
         {[

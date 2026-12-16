@@ -12,6 +12,9 @@ dependencies = [
   "httpx>=0.28.1,<1",
   "pydantic-settings>=2.11,<3",
   "fastembed>=0.9.1,<1",
+  "pymorphy3>=2,<3",
+  "py-rust-stemmers>=0.1.8,<1",
+  "rapidfuzz>=3,<4",
   "alembic>=1.17,<2",
 ]
 

@@ -5,6 +5,7 @@ from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[1]
+USER2_MODEL = "onnx-community/USER2-small-ONNX"
 
 
 class Settings(BaseSettings):
@@ -22,10 +23,10 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_model: str = ""
     embedding_dimensions: int = Field(default=384, ge=8, le=2000)
-    embedding_local_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    embedding_local_model: str = USER2_MODEL
     embedding_cache_dir: str = str(ROOT / "model-cache")
     embedding_threads: int = Field(default=2, ge=1, le=32)
-    search_min_similarity: float = Field(default=0.45, ge=0, le=1)
+    search_min_similarity: float = Field(default=0.84, ge=0, le=1)
     seed_demo: bool = True
 
     @model_validator(mode="after")

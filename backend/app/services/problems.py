@@ -100,7 +100,6 @@ class ProblemsService:
 
     @staticmethod
     def attach_analysis(session, problem, analysis, inputs):
-        ProblemsService.validate_analysis(analysis, inputs)
         for i, data in enumerate(analysis.solutions):
             source = inputs[i] if i < len(inputs) else {}
             payload = data.model_dump()

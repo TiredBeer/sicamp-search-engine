@@ -10,7 +10,7 @@ import httpx
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from .config import ROOT, settings
+from .config import ROOT, USER2_MODEL, settings
 from schemas import Analysis, SolutionData, Statement, TagAnalysis
 
 _local_model_lock = Lock()
@@ -19,6 +19,13 @@ _local_model_lock = Lock()
 @lru_cache(maxsize=1)
 def _local_model():
     from fastembed import TextEmbedding
+    from fastembed.common.model_description import ModelSource, PoolingType
+
+    if settings.embedding_local_model == USER2_MODEL and not any(
+        model["model"] == USER2_MODEL for model in TextEmbedding.list_supported_models()
+    ):
+        TextEmbedding.add_custom_model(model=USER2_MODEL, sources=ModelSource(hf=USER2_MODEL),
+                                       pooling=PoolingType.MEAN, normalization=True, dim=384)
     return TextEmbedding(model_name=settings.embedding_local_model,
                          cache_dir=settings.embedding_cache_dir,
                          threads=settings.embedding_threads)
@@ -46,6 +53,9 @@ def _embedding_text(value):
 
 def _local_vector(model, document, query=False):
     chunks = _embedding_chunks(document, model)
+    if settings.embedding_local_model == USER2_MODEL:
+        prefix = "search_query: " if query else "search_document: "
+        chunks = (prefix + chunk for chunk in chunks)
     vectors = (model.query_embed(chunks, batch_size=32) if query
                else model.passage_embed(chunks, batch_size=32))
     total = None

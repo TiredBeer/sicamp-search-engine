@@ -68,7 +68,6 @@ export function useSearch(revision: number) {
   return {
     query,
     setQuery,
-    submitted,
     setSubmitted,
     selectedTags,
     setSelectedTags,
