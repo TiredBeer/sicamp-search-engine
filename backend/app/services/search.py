@@ -74,21 +74,30 @@ class SearchService:
                 session.execute(text("SET LOCAL enable_indexscan = off"))
                 distance = SearchRecord.embedding.cosine_distance(vector)
                 query = query.join(SearchRecord)
+                terms = func.plainto_tsquery("russian", raw_query)
+                phrase = func.phraseto_tsquery("russian", raw_query)
+                title_vector = func.to_tsvector("russian", Problem.title)
+                title_phrase = title_vector.bool_op("@@")(phrase)
+                title_all = title_vector.bool_op("@@")(terms)
+                title_words = func.tsvector_to_array(title_vector)
+                query_words = func.tsvector_to_array(func.to_tsvector("russian", raw_query))
+                title_match = title_words.bool_op("&&")(query_words)
+                statement_match = func.to_tsvector("russian", Problem.original_statement).bool_op("@@")(terms)
+                text_match = or_(title_match, statement_match)
                 if not matched_tags:
                     if settings.embedding_provider == "hash":
                         query = query.where(or_(
-                            func.lower(Problem.title).contains(raw_query.lower(), autoescape=True),
-                            func.lower(Problem.original_statement).contains(raw_query.lower(), autoescape=True),
+                            text_match,
                             func.lower(SearchRecord.document).contains(raw_query.lower(), autoescape=True),
                         ))
                     else:
-                        query = query.where(distance <= 1 - settings.search_min_similarity)
+                        query = query.where(or_(text_match, distance <= 1 - settings.search_min_similarity))
+                if sort == "relevance":
+                    ordering = (title_phrase.desc(), title_all.desc(), title_match.desc(), statement_match.desc(), distance.asc().nulls_last(), Problem.id)
             elif raw_query:
                 return {**result, "items": [], "total": 0}
             total = session.scalar(select(func.count()).select_from(query.subquery()))
             if distance is not None:
-                if sort == "relevance":
-                    ordering = (distance.asc().nulls_last(), Problem.id)
                 rows = session.execute(query.add_columns(distance.label("distance")).order_by(*ordering).offset(offset).limit(limit)).all()
                 problems = [row[0] for row in rows]
                 scores = {row[0].id: 1 - float(row[1]) if row[1] is not None else None for row in rows}

@@ -49,29 +49,6 @@ def _resolve_tag(lookup, stems, phrase, single):
     return next(iter(tags.values())) if len(tags) == 1 else None
 
 
-def _is_modifier(phrase, tokens, end):
-    if len(tokens) == 1 or phrase.isupper():
-        return False
-    word = _morph().parse(phrase)[0]
-    if not word.is_known:
-        return False
-    following = _morph().parse(tokens[end].group())[0].tag if end < len(tokens) else None
-    if word.tag.POS == "ADJF" and following and following.POS == "NOUN":
-        return True
-    if word.tag.POS not in {"PREP", "NPRO", "CONJ", "PRCL"} and "Apro" not in word.tag:
-        return False
-    previous = _morph().parse(tokens[end - 2].group())[0].tag if end >= 2 else None
-    if previous and previous.POS == "PREP" and end >= 3 and _morph().parse(tokens[end - 3].group())[0].tag.POS == "NOUN":
-        return False
-    if following and "PNCT" not in following and following.POS not in {"CONJ", "PREP", "PRCL"}:
-        return True
-    if word.tag.POS == "PREP":
-        return False
-    if previous and previous.POS == "NPRO" and previous.case == "datv" and end >= 3:
-        previous = _morph().parse(tokens[end - 3].group())[0].tag
-    return not previous or previous.POS not in {"VERB", "INFN", "PRED"} or previous.tense == "past"
-
-
 class TagsService:
     @staticmethod
     def seed_tags(session):
@@ -109,7 +86,7 @@ class TagsService:
                 phrase = text[tokens[start].start():tokens[end - 1].end()]
                 single = end == start + 1
                 tag = _resolve_tag(lookup, stems, phrase.casefold(), single)
-                if not tag or (single and phrase != tag.name and _is_modifier(phrase, tokens, end)):
+                if not tag:
                     continue
                 found.append(tag)
                 end = start
