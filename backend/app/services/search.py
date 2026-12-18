@@ -66,6 +66,7 @@ class SearchService:
             ordering = (Problem.created_at.asc(), Problem.id.asc()) if sort == "oldest" else (Problem.created_at.desc(), Problem.id.desc())
             scores = {}
             distance = None
+            fallback_query = None
             if any(c.isalnum() for c in raw_query):
                 mismatch = select(SearchRecord.problem_id).where(SearchRecord.model != embedder.identity).exists()
                 if session.scalar(select(mismatch)):
@@ -91,12 +92,17 @@ class SearchService:
                             func.lower(SearchRecord.document).contains(raw_query.lower(), autoescape=True),
                         ))
                     else:
+                        if settings.search_min_similarity > 0.80:
+                            fallback_query = query.where(or_(text_match, distance <= 1 - 0.80))
                         query = query.where(or_(text_match, distance <= 1 - settings.search_min_similarity))
                 if sort == "relevance":
                     ordering = (title_phrase.desc(), title_all.desc(), title_match.desc(), statement_match.desc(), distance.asc().nulls_last(), Problem.id)
             elif raw_query:
                 return {**result, "items": [], "total": 0}
             total = session.scalar(select(func.count()).select_from(query.subquery()))
+            if total == 0 and fallback_query is not None:
+                query = fallback_query
+                total = session.scalar(select(func.count()).select_from(query.subquery()))
             if distance is not None:
                 rows = session.execute(query.add_columns(distance.label("distance")).order_by(*ordering).offset(offset).limit(limit)).all()
                 problems = [row[0] for row in rows]
