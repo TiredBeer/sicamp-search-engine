@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Filter,
@@ -11,7 +12,13 @@ import React from "react";
 import type { Health } from "../../../entities/system";
 import { Chips, TagSelector, type Tag } from "../../../entities/tag";
 import { solutionCount as count, cx } from "../../../shared/lib";
-import { Badge, ErrorBox, Preloader } from "../../../shared/ui";
+import {
+  Badge,
+  ErrorBox,
+  FilterCheckbox,
+  FilterCheckboxIcon,
+  Preloader,
+} from "../../../shared/ui";
 import { useSearch } from "../model/use-search";
 import styles from "./SearchPage.module.css";
 
@@ -35,11 +42,12 @@ export function SearchPage({
   const {
     query,
     setQuery,
-    setSubmitted,
     selectedTags,
-    setSelectedTags,
+    excludedTags,
+    matchedTags,
+    setTagFilter,
     difficulty,
-    setDifficulty,
+    setDifficultyFilter,
     sort,
     setSort,
     offset,
@@ -47,6 +55,7 @@ export function SearchPage({
     results,
     loading,
     error,
+    clearSearch,
     submitSearch,
     mobileFilters,
     setMobileFilters,
@@ -88,11 +97,7 @@ export function SearchPage({
                 type="button"
                 className={cx(styles, "icon-btn")}
                 aria-label="Очистить запрос"
-                onClick={() => {
-                  setQuery("");
-                  setSubmitted("");
-                  setOffset(0);
-                }}
+                onClick={clearSearch}
               >
                 <X size={17} />
               </button>
@@ -101,17 +106,33 @@ export function SearchPage({
               Найти
             </button>
           </form>
-          {!!selectedTags.length && (
+          {matchedTags.length > 0 && (
+            <p className={cx(styles, "detected-tags")} role="status">
+              <AlertCircle size={16} />
+              Найденные в запросе теги отмечены в фильтрах:{" "}
+              {matchedTags.join(", ")}.
+            </p>
+          )}
+          {(selectedTags.length > 0 || excludedTags.length > 0) && (
             <div className={cx(styles, "active-filters")}>
               {selectedTags.map((t) => (
                 <button
                   key={t}
-                  onClick={() => {
-                    setSelectedTags(selectedTags.filter((x) => x !== t));
-                    setOffset(0);
-                  }}
+                  aria-label={`Снять обязательный тег ${t}`}
+                  onClick={() => setTagFilter(t, "neutral")}
                 >
                   {t}
+                  <X size={12} />
+                </button>
+              ))}
+              {excludedTags.map((t) => (
+                <button
+                  key={t}
+                  className={cx(styles, "excluded-tag")}
+                  aria-label={`Снять исключение тега ${t}`}
+                  onClick={() => setTagFilter(t, "neutral")}
+                >
+                  Без {t}
                   <X size={12} />
                 </button>
               ))}
@@ -139,50 +160,40 @@ export function SearchPage({
             <TagSelector
               tags={tags}
               selected={selectedTags}
-              onChange={(t) => {
-                setSelectedTags(t);
-                setOffset(0);
-              }}
+              excluded={excludedTags}
+              onFilterChange={setTagFilter}
             />
             <p className={cx(styles, "filter-note")}>
-              Хотя бы один из выбранных тегов
+              Нажимайте на клетку для смены состояния.
+              <span className={styles["filter-legend"]}>
+                <span>
+                  <FilterCheckboxIcon state="neutral" /> Безразлично
+                </span>
+                <span>
+                  <FilterCheckboxIcon state="required" /> Обязательно
+                </span>
+                <span>
+                  <FilterCheckboxIcon state="excluded" /> Исключить
+                </span>
+              </span>
+              Задача должна содержать все обязательные теги.
             </p>
             <div className={cx(styles, "filter-divider")} />
             <fieldset className={cx(styles, "difficulty-filter")}>
               <legend>Сложность</legend>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={difficulty.length === 0}
-                  onChange={() => {
-                    setDifficulty([]);
-                    setOffset(0);
-                  }}
-                />
-                Любая
-              </label>
               <div className={cx(styles, "difficulty-options")}>
                 {Array.from({ length: 10 }, (_, i) => i + 1).map((value) => (
-                  <label key={value}>
-                    <input
-                      type="checkbox"
-                      checked={difficulty.includes(value)}
-                      onChange={() => {
-                        setDifficulty((selected) =>
-                          selected.includes(value)
-                            ? selected.filter((item) => item !== value)
-                            : [...selected, value],
-                        );
-                        setOffset(0);
-                      }}
-                    />
-                    {value}
-                  </label>
+                  <FilterCheckbox
+                    key={value}
+                    label={String(value)}
+                    state={difficulty[value] ?? "neutral"}
+                    onChange={(state) => setDifficultyFilter(value, state)}
+                  />
                 ))}
               </div>
             </fieldset>
             <p className={cx(styles, "filter-note")}>
-              Любая из выбранных сложностей
+              Любая из обязательных сложностей, кроме исключенных.
             </p>
             <button className={cx(styles, "reset-filters")} onClick={reset}>
               Сбросить
@@ -244,8 +255,8 @@ export function SearchPage({
                       </button>
                       <div className={cx(styles, "result-metrics")}>
                         {p.score != null && (
-                          <span title="Косинусное расстояние. Чем меньше, тем ближе задача к запросу">
-                            Cos: {(1 - p.score).toFixed(3)}
+                          <span title="Косинусная схожесть. Чем больше процент, тем ближе задача к запросу">
+                            Схожесть: {(p.score * 100).toFixed(1)}%
                           </span>
                         )}
                         <span>
@@ -285,8 +296,7 @@ export function SearchPage({
                   className={cx(styles, "btn secondary")}
                   onClick={() => {
                     reset();
-                    setQuery("");
-                    setSubmitted("");
+                    clearSearch();
                   }}
                 >
                   Сбросить поиск

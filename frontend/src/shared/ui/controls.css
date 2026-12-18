@@ -121,6 +121,49 @@
 .tag-options label:has(input:checked) {
   color: var(--accent);
 }
+.filter-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  color: #617084;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tag-options .filter-checkbox {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.filter-checkbox-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  margin-top: 2px;
+  border: 1px solid #aeb8c7;
+  border-radius: 3px;
+  background: white;
+}
+.filter-checkbox.required {
+  color: var(--accent);
+}
+.filter-checkbox-icon.required {
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.filter-checkbox.excluded {
+  color: #b34f63;
+}
+.filter-checkbox-icon.excluded {
+  color: white;
+  background: #b34f63;
+  border-color: #b34f63;
+}
 .tag-line,
 .selected-tags {
   display: flex;

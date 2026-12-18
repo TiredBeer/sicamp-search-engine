@@ -4,22 +4,43 @@ import {
   type SearchResults,
 } from "../../../entities/problem";
 import { message } from "../../../shared/lib";
+import type { FilterState } from "../../../shared/ui";
+
 export function useSearch(revision: number) {
   const [requestNumber, setRequestNumber] = useState(0);
   const [query, setQuery] = useState(""),
     [submitted, setSubmitted] = useState(""),
-    [selectedTags, setSelectedTags] = useState<string[]>([]),
-    [difficulty, setDifficulty] = useState<number[]>([]),
+    [tagFilters, setTagFilters] = useState<Record<string, FilterState>>({}),
+    [detectedTags, setDetectedTags] = useState<string[]>([]),
+    [detectTags, setDetectTags] = useState(true),
+    [difficulty, setDifficulty] = useState<Record<number, FilterState>>({}),
     [sort, setSort] = useState("relevance"),
     [offset, setOffset] = useState(0);
   const [results, setResults] = useState<SearchResults>({
       items: [],
       total: 0,
       query: "",
+      matched_tags: [],
     }),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [mobileFilters, setMobileFilters] = useState(false);
+  const selectedTags = [
+    ...new Set([
+      ...detectedTags.filter(
+        (tag) =>
+          !Object.hasOwn(tagFilters, tag) || tagFilters[tag] === "required",
+      ),
+      ...Object.keys(tagFilters).filter(
+        (tag) => tagFilters[tag] === "required",
+      ),
+    ]),
+  ];
+  const excludedTags = Object.keys(tagFilters).filter(
+    (tag) => tagFilters[tag] === "excluded",
+  );
+  const matchedTags = detectedTags.filter((tag) => selectedTags.includes(tag));
+
   useEffect(() => {
     const c = new AbortController();
     setLoading(true);
@@ -29,13 +50,32 @@ export function useSearch(revision: number) {
       offset: String(offset),
       limit: "5",
       sort,
+      detect_tags: String(detectTags),
     });
-    selectedTags.forEach((t) => p.append("tags", t));
-    difficulty.forEach((value) => p.append("difficulty", String(value)));
+    for (const [tag, state] of Object.entries(tagFilters)) {
+      const param =
+        state === "required"
+          ? "tags"
+          : state === "excluded"
+            ? "excluded_tags"
+            : "ignored_tags";
+      p.append(param, tag);
+    }
+    for (const [value, state] of Object.entries(difficulty)) {
+      if (state !== "neutral")
+        p.append(
+          state === "required" ? "difficulty" : "excluded_difficulty",
+          value,
+        );
+    }
     api<SearchResults>("/problems?" + p, "GET", undefined, c.signal)
-      .then(setResults)
+      .then((data) => {
+        if (c.signal.aborted) return;
+        setResults(data);
+        setDetectedTags(data.matched_tags ?? []);
+      })
       .catch((e) => {
-        if (e.name !== "AbortError") setError(message(e));
+        if (!c.signal.aborted && e.name !== "AbortError") setError(message(e));
       })
       .finally(() => {
         if (!c.signal.aborted) setLoading(false);
@@ -43,7 +83,8 @@ export function useSearch(revision: number) {
     return () => c.abort();
   }, [
     submitted,
-    selectedTags,
+    tagFilters,
+    detectTags,
     difficulty,
     sort,
     offset,
@@ -54,25 +95,52 @@ export function useSearch(revision: number) {
   useEffect(() => {
     if (!loading && offset > 0 && results.total <= offset) setOffset(0);
   }, [loading, offset, results.total]);
-  const reset = () => {
-    setSelectedTags([]);
-    setDifficulty([]);
+  const setTagFilter = (tag: string, state: FilterState) => {
+    setTagFilters((filters) => ({ ...filters, [tag]: state }));
     setOffset(0);
   };
-  const submitSearch = () => {
-    setSubmitted(query);
+  const setDifficultyFilter = (value: number, state: FilterState) => {
+    setDifficulty((filters) => ({ ...filters, [value]: state }));
     setOffset(0);
+  };
+  const reset = () => {
+    setTagFilters({});
+    setDetectedTags([]);
+    setDetectTags(false);
+    setDifficulty({});
+    setOffset(0);
+  };
+  const changeSubmitted = (value: string) => {
+    if (submitted !== value) {
+      setTagFilters((filters) =>
+        Object.fromEntries(
+          Object.entries(filters).filter(([, state]) => state !== "neutral"),
+        ),
+      );
+      setDetectedTags([]);
+      setDetectTags(true);
+    }
+    setSubmitted(value);
+    setOffset(0);
+  };
+  const clearSearch = () => {
+    setQuery("");
+    changeSubmitted("");
+  };
+  const submitSearch = () => {
+    changeSubmitted(query);
     setRequestNumber((number) => number + 1);
   };
 
   return {
     query,
     setQuery,
-    setSubmitted,
     selectedTags,
-    setSelectedTags,
+    excludedTags,
+    matchedTags,
+    setTagFilter,
     difficulty,
-    setDifficulty,
+    setDifficultyFilter,
     sort,
     setSort,
     offset,
@@ -80,6 +148,7 @@ export function useSearch(revision: number) {
     results,
     loading,
     error,
+    clearSearch,
     submitSearch,
     mobileFilters,
     setMobileFilters,

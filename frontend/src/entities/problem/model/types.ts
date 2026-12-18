@@ -21,4 +21,5 @@ export interface SearchResults {
   items: Problem[];
   total: number;
   query: string;
+  matched_tags: string[];
 }
