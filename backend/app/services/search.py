@@ -76,10 +76,7 @@ class SearchService:
                 distance = SearchRecord.embedding.cosine_distance(vector)
                 query = query.join(SearchRecord)
                 terms = func.plainto_tsquery("russian", raw_query)
-                phrase = func.phraseto_tsquery("russian", raw_query)
                 title_vector = func.to_tsvector("russian", Problem.title)
-                title_phrase = title_vector.bool_op("@@")(phrase)
-                title_all = title_vector.bool_op("@@")(terms)
                 title_words = func.tsvector_to_array(title_vector)
                 query_words = func.tsvector_to_array(func.to_tsvector("russian", raw_query))
                 title_match = title_words.bool_op("&&")(query_words)
@@ -96,7 +93,7 @@ class SearchService:
                             fallback_query = query.where(or_(text_match, distance <= 1 - 0.80))
                         query = query.where(or_(text_match, distance <= 1 - settings.search_min_similarity))
                 if sort == "relevance":
-                    ordering = (title_phrase.desc(), title_all.desc(), title_match.desc(), statement_match.desc(), distance.asc().nulls_last(), Problem.id)
+                    ordering = (distance.asc().nulls_last(), Problem.id)
             elif raw_query:
                 return {**result, "items": [], "total": 0}
             total = session.scalar(select(func.count()).select_from(query.subquery()))
